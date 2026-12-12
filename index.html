@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>2048 Acessível | Laboratório de Lógica</title>
+<style>
+/* ========================= CSS: temas, layout e acessibilidade ========================= */
+:root {
+  color-scheme: dark;
+  --page:#0b1220; --surface:#172235; --surface-2:#22324a; --text:#f4f7fb;
+  --muted:#c2ccda; --accent:#67e8f9; --accent-ink:#08232b; --border:#52647c;
+  --cell:#29384d; --empty:#1b293d; --focus:#fbbf24; --good:#86efac;
+  --shadow:0 18px 45px #0005;
+}
+:root[data-theme="light"] {
+  color-scheme:light; --page:#edf2f8; --surface:#fff; --surface-2:#e5edf6;
+  --text:#172235; --muted:#46566d; --accent:#075985; --accent-ink:#fff;
+  --border:#8b9bb0; --cell:#dce6f1; --empty:#e9eff6; --focus:#a16207;
+  --good:#166534; --shadow:0 14px 35px #1e293b18;
+}
+:root[data-theme="contrast"] {
+  color-scheme:dark; --page:#000; --surface:#000; --surface-2:#111;
+  --text:#fff; --muted:#fff; --accent:#ffff00; --accent-ink:#000;
+  --border:#fff; --cell:#222; --empty:#000; --focus:#00ffff; --good:#00ff7f;
+  --shadow:none;
+}
+* { box-sizing:border-box; }
+html { min-width:280px; }
+body {
+  margin:0; min-height:100vh; background:var(--page); color:var(--text);
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+button,select { font:inherit; }
+button,select {
+  color:var(--text); background:var(--surface-2); border:1px solid var(--border);
+  border-radius:12px; padding:.7rem .95rem; min-height:44px;
+}
+button { cursor:pointer; font-weight:650; }
+button:hover { border-color:var(--accent); }
+button:disabled { opacity:.45; cursor:not-allowed; }
+:focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+a { color:var(--accent); }
+.skip-link { position:absolute; left:-9999px; top:8px; z-index:10; padding:.7rem; background:var(--surface); }
+.skip-link:focus { left:8px; }
+header,main,footer { width:min(100% - 2rem, 920px); margin-inline:auto; }
+header { padding:2rem 0 1rem; }
+.brand { display:flex; gap:.8rem; align-items:center; }
+.logo {
+  display:grid; place-items:center; width:48px; height:48px; border-radius:14px;
+  background:var(--accent); color:var(--accent-ink); font-weight:900; font-size:1.15rem;
+}
+h1 { font-size:clamp(1.65rem,4vw,2.4rem); line-height:1.1; margin:0; }
+.subtitle { color:var(--muted); margin:.35rem 0 0; }
+main { padding-bottom:2rem; }
+.panel {
+  background:var(--surface); border:1px solid var(--border); border-radius:20px;
+  padding:clamp(1rem,3vw,1.5rem); box-shadow:var(--shadow); margin:1rem 0;
+}
+.topbar { display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:1rem; }
+.scores { display:flex; gap:.65rem; flex-wrap:wrap; }
+.score-card {
+  min-width:105px; padding:.55rem .9rem; border-radius:12px;
+  background:var(--surface-2); border:1px solid var(--border); text-align:center;
+}
+.score-card span { display:block; color:var(--muted); font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; }
+.score-card strong { font-size:1.35rem; font-variant-numeric:tabular-nums; }
+.actions,.settings,.direction-pad { display:flex; flex-wrap:wrap; gap:.55rem; align-items:center; }
+.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+.board-wrap { width:min(100%, 510px); margin:1.2rem auto; }
+.board {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(5px,1.7vw,10px);
+  width:100%; aspect-ratio:1; padding:clamp(7px,2vw,12px);
+  background:var(--surface-2); border:2px solid var(--border); border-radius:18px;
+  touch-action:none; user-select:none;
+}
+.cell {
+  display:grid; place-items:center; min-width:0; min-height:0; border-radius:10px;
+  background:var(--empty); color:var(--text); font-weight:850;
+  font-size:clamp(1rem,5vw,2rem); font-variant-numeric:tabular-nums;
+  border:1px solid color-mix(in srgb,var(--border) 65%,transparent);
+}
+.cell.filled { background:var(--tile,var(--cell)); color:var(--tile-text,var(--text)); border:2px solid var(--border); }
+.cell[data-value="2"] { --tile:#dbeafe; --tile-text:#172554; }
+.cell[data-value="4"] { --tile:#bfdbfe; --tile-text:#172554; }
+.cell[data-value="8"] { --tile:#a5f3fc; --tile-text:#083344; }
+.cell[data-value="16"] { --tile:#67e8f9; --tile-text:#083344; }
+.cell[data-value="32"] { --tile:#5eead4; --tile-text:#042f2e; }
+.cell[data-value="64"] { --tile:#86efac; --tile-text:#052e16; }
+.cell[data-value="128"] { --tile:#fde68a; --tile-text:#451a03; }
+.cell[data-value="256"] { --tile:#fdba74; --tile-text:#431407; }
+.cell[data-value="512"] { --tile:#fca5a5; --tile-text:#450a0a; }
+.cell[data-value="1024"] { --tile:#c4b5fd; --tile-text:#2e1065; }
+.cell[data-value="2048"] { --tile:#f0abfc; --tile-text:#4a044e; }
+.cell.high { font-size:clamp(.78rem,3.5vw,1.45rem); }
+:root[data-theme="contrast"] .cell.filled { --tile:#000; --tile-text:#fff; }
+.status-line { text-align:center; color:var(--muted); min-height:1.6em; margin:.5rem 0; }
+.direction-area { display:grid; justify-items:center; gap:.4rem; }
+.direction-pad { display:grid; grid-template-columns:repeat(3,52px); gap:6px; }
+.direction-pad button { width:52px; height:48px; padding:0; font-size:1.2rem; }
+.direction-pad .empty { visibility:hidden; }
+.below-board { display:grid; grid-template-columns:1fr 1fr; gap:1rem; align-items:start; }
+.settings label { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
+select { max-width:100%; }
+details { border-top:1px solid var(--border); padding-top:.8rem; margin-top:.8rem; }
+summary { cursor:pointer; font-weight:750; }
+.help-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.help-grid section { background:var(--surface-2); border-radius:12px; padding:1rem; }
+.help-grid h3 { margin:.1rem 0 .4rem; font-size:1rem; }
+.help-grid p,.help-grid li { color:var(--muted); }
+kbd { display:inline-block; padding:.08rem .4rem; border:1px solid var(--border); border-radius:5px; background:var(--surface-2); font: .9em ui-monospace,monospace; }
+footer { color:var(--muted); text-align:center; padding:1rem 0 2rem; font-size:.9rem; }
+.visually-hidden {
+  position:absolute!important; width:1px!important; height:1px!important; padding:0!important;
+  margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important;
+  white-space:nowrap!important; border:0!important;
+}
+@media (max-width:620px) {
+  header,main,footer { width:min(100% - 1rem, 920px); }
+  .below-board,.help-grid { grid-template-columns:1fr; }
+  .topbar { align-items:stretch; }
+  .scores { justify-content:space-between; }
+  .score-card { flex:1; }
+  .actions button { flex:1 1 auto; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto!important; animation:none!important; transition:none!important; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#game">Pular para o jogo</a>
+<header>
+  <div class="brand">
+    <div class="logo" aria-hidden="true">2048</div>
+    <div><h1>2048 Acessível</h1><p class="subtitle">Combine números, desenvolva estratégias e explore a lógica por trás do jogo.</p></div>
+  </div>
+</header>
+
+<main id="game">
+  <section class="panel" aria-labelledby="game-title">
+    <div class="topbar">
+      <div><h2 id="game-title">Seu tabuleiro</h2><p class="subtitle">Una peças iguais até alcançar 2048.</p></div>
+      <div class="scores" aria-label="Placar">
+        <div class="score-card"><span>Pontuação</span><strong id="score">0</strong></div>
+        <div class="score-card"><span>Recorde</span><strong id="best">0</strong></div>
+        <div class="score-card"><span>Movimentos</span><strong id="moves">0</strong></div>
+      </div>
+    </div>
+
+    <div class="actions" aria-label="Ações da partida">
+      <button class="primary" id="new-game">Novo jogo</button>
+      <button id="restart">Reiniciar</button>
+      <button id="undo" disabled>Desfazer</button>
+      <button id="sound-toggle" aria-pressed="false">Som: desligado</button>
+    </div>
+
+    <div class="board-wrap">
+      <div id="board" class="board" role="grid" aria-label="Tabuleiro 2048 com quatro linhas e quatro colunas"></div>
+      <p id="status" class="status-line" aria-live="polite">Partida pronta. Use as setas, WASD ou os controles direcionais.</p>
+      <div class="direction-area">
+        <span id="direction-label">Controles direcionais</span>
+        <div class="direction-pad" role="group" aria-labelledby="direction-label">
+          <span class="empty" aria-hidden="true"></span><button data-direction="up" aria-label="Mover para cima" title="Cima">↑</button><span class="empty" aria-hidden="true"></span>
+          <button data-direction="left" aria-label="Mover para esquerda" title="Esquerda">←</button><button data-direction="down" aria-label="Mover para baixo" title="Baixo">↓</button><button data-direction="right" aria-label="Mover para direita" title="Direita">→</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="below-board">
+      <div>
+        <h3>Preferências</h3>
+        <div class="settings">
+          <label for="theme">Tema
+            <select id="theme">
+              <option value="system">Seguir sistema</option>
+              <option value="light">Claro</option>
+              <option value="dark">Escuro</option>
+              <option value="contrast">Alto contraste</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="motion"> Reduzir animações</label>
+          <label><input type="checkbox" id="timer-toggle"> Cronômetro</label>
+          <button id="timer-pause" disabled>Pausar tempo</button>
+        </div>
+        <p id="timer" class="subtitle" aria-live="off">Tempo: 00:00</p>
+      </div>
+      <div>
+        <h3>Como jogar</h3>
+        <p class="subtitle">Deslize as peças em uma direção. Quando dois números iguais se encontram, eles se fundem e somam seus valores.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="access-title">
+    <h2 id="access-title">Acessibilidade e instruções</h2>
+    <div class="help-grid">
+      <section><h3>Teclado</h3><p>Use <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> ou <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>. As teclas não são capturadas quando você está em um campo de formulário ou controle interativo.</p></section>
+      <section><h3>Toque e botões</h3><p>Em celulares, deslize sobre o tabuleiro. Também é possível usar os quatro botões direcionais, com áreas de toque ampliadas.</p></section>
+      <section><h3>Leitores de tela</h3><p>As peças possuem seus valores em texto. O estado da partida e os resultados importantes são anunciados sem descrever repetidamente todo o tabuleiro.</p></section>
+      <section><h3>Visibilidade</h3><p>Escolha tema claro, escuro ou alto contraste. O foco do teclado é destacado. Amplie a página pelo navegador; o layout se adapta a telas menores.</p></section>
+    </div>
+    <details id="tutorial">
+      <summary>Tutorial rápido</summary>
+      <ol>
+        <li>Comece com duas peças no tabuleiro.</li>
+        <li>Escolha uma direção para deslocar todas as peças.</li>
+        <li>Peças com o mesmo valor se fundem uma única vez por movimento.</li>
+        <li>Planeje os espaços livres e tente formar a peça 2048.</li>
+      </ol>
+    </details>
+    <button id="tutorial-open" type="button">Abrir tutorial</button>
+  </section>
+</main>
+
+<footer>Projeto educacional para estudo de lógica de programação, desenvolvimento web e acessibilidade digital.</footer>
+
+<div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+/* ========================= JavaScript: estado e regras do jogo ========================= */
+(() => {
+  "use strict";
+
+  const SIZE = 4;
+  const TARGET = 2048;
+  const $ = (selector) => document.querySelector(selector);
+  const boardElement = $("#board");
+  const scoreElement = $("#score");
+  const bestElement = $("#best");
+  const movesElement = $("#moves");
+  const statusElement = $("#status");
+  const announcer = $("#announcer");
+  const undoButton = $("#undo");
+  const timerElement = $("#timer");
+
+  let board = [];
+  let score = 0;
+  let moves = 0;
+  let best = safeRead("2048-best", 0);
+  let previousState = null;
+  let won = false;
+  let gameOver = false;
+  let keepPlaying = false;
+  let soundEnabled = false;
+  let audioContext = null;
+  let elapsed = 0;
+  let timerStartedAt = null;
+  let timerInterval = null;
+  let timerEnabled = false;
+
+  function safeRead(key, fallback) {
+    try {
+      const value = localStorage.getItem(key);
+      return value === null ? fallback : JSON.parse(value);
+    } catch (_) { return fallback; }
+  }
+  function safeWrite(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) { /* armazenamento indisponível */ }
+  }
+  function announce(message) { announcer.textContent = ""; window.setTimeout(() => { announcer.textContent = message; }, 30); }
+  function cloneState() {
+    return { board: board.map(row => [...row]), score, moves, won, gameOver, keepPlaying };
+  }
+  function restoreState(state) {
+    board = state.board.map(row => [...row]);
+    score = state.score; moves = state.moves; won = state.won;
+    gameOver = state.gameOver; keepPlaying = state.keepPlaying;
+    render();
+  }
+  function emptyBoard() { return Array.from({ length: SIZE }, () => Array(SIZE).fill(0)); }
+  function addTile() {
+    const empty = [];
+    board.forEach((row, r) => row.forEach((value, c) => { if (!value) empty.push([r,c]); }));
+    if (!empty.length) return;
+    const [r,c] = empty[Math.floor(Math.random() * empty.length)];
+    board[r][c] = Math.random() < 0.9 ? 2 : 4;
+  }
+  function hasMoves() {
+    for (let r=0; r<SIZE; r++) for (let c=0; c<SIZE; c++) {
+      if (board[r][c] === 0) return true;
+      if (c < SIZE-1 && board[r][c] === board[r][c+1]) return true;
+      if (r < SIZE-1 && board[r][c] === board[r+1][c]) return true;
+    }
+    return false;
+  }
+  function startNewGame() {
+    board = emptyBoard(); score = 0; moves = 0; won = false; gameOver = false;
+    keepPlaying = false; previousState = null; elapsed = 0;
+    addTile(); addTile(); render(); updateTimerDisplay();
+    announce("Novo jogo iniciado.");
+    statusElement.textContent = "Novo jogo! Combine peças iguais.";
+    undoButton.disabled = true;
+    if (timerEnabled) startTimer();
+  }
+  function getLineCoordinates(direction, index) {
+    const coords = [];
+    for (let step=0; step<SIZE; step++) {
+      if (direction === "left") coords.push([index, step]);
+      if (direction === "right") coords.push([index, SIZE-1-step]);
+      if (direction === "up") coords.push([step, index]);
+      if (direction === "down") coords.push([SIZE-1-step, index]);
+    }
+    return coords;
+  }
+  function move(direction) {
+    if (gameOver || (won && !keepPlaying)) return;
+    const before = cloneState();
+    let changed = false;
+    let gained = 0;
+
+    for (let i=0; i<SIZE; i++) {
+      const coords = getLineCoordinates(direction, i);
+      const values = coords.map(([r,c]) => board[r][c]).filter(value => value !== 0);
+      const merged = [];
+      for (let j=0; j<values.length; j++) {
+        if (values[j] === values[j+1]) {
+          const sum = values[j] * 2;
+          merged.push(sum); gained += sum; j++;
+        } else merged.push(values[j]);
+      }
+      while (merged.length < SIZE) merged.push(0);
+      coords.forEach(([r,c], index) => {
+        if (board[r][c] !== merged[index]) changed = true;
+        board[r][c] = merged[index];
+      });
+    }
+
+    if (!changed) return; // Jogada inválida não altera pontuação nem cria peça.
+    previousState = before;
+    score += gained; moves++;
+    addTile();
+    if (score > best) { best = score; safeWrite("2048-best", best); }
+    if (!won && board.some(row => row.includes(TARGET))) {
+      won = true;
+      if (!keepPlaying) {
+        render();
+        statusElement.textContent = "Parabéns! Você alcançou 2048.";
+        announce("Vitória! Você formou 2048. Escolha continuar jogando ou iniciar uma nova partida.");
+        const continueGame = window.confirm("Você alcançou 2048! Deseja continuar jogando?");
+        if (continueGame) { keepPlaying = true; statusElement.textContent = "Você venceu e escolheu continuar. Boa estratégia!"; }
+        else { gameOver = true; }
+      }
+    }
+    if (!hasMoves()) {
+      gameOver = true;
+      statusElement.textContent = "Fim de jogo: não há movimentos possíveis.";
+      announce("Fim de jogo. Não há movimentos possíveis.");
+    } else if (!won || keepPlaying) {
+      statusElement.textContent = gained ? `Boa! Você somou ${gained} pontos nesta jogada.` : "Movimento realizado.";
+      if (gained) playTone(620);
+    }
+    render();
+    if (gained && score >= 1000 && score - gained < 1000) announce("Marco alcançado: mil pontos. Continue!");
+  }
+  function undo() {
+    if (!previousState) return;
+    const state = previousState;
+    previousState = null;
+    restoreState(state);
+    undoButton.disabled = true;
+    statusElement.textContent = "Última jogada desfeita.";
+    announce("Última jogada desfeita.");
+  }
+  function render() {
+    boardElement.replaceChildren();
+    board.forEach((row, r) => row.forEach((value, c) => {
+      const cell = document.createElement("div");
+      cell.className = "cell" + (value ? " filled" : "") + (value >= 1024 ? " high" : "");
+      cell.setAttribute("role", "gridcell");
+      cell.setAttribute("aria-label", `Linha ${r+1}, coluna ${c+1}: ${value || "vazio"}`);
+      if (value) cell.dataset.value = String(value);
+      cell.textContent = value ? String(value) : "";
+      boardElement.append(cell);
+    }));
+    scoreElement.textContent = String(score);
+    bestElement.textContent = String(best);
+    movesElement.textContent = String(moves);
+    undoButton.disabled = !previousState;
+    $("#timer-pause").disabled = !timerEnabled;
+    if (gameOver) statusElement.textContent = "Fim de jogo: não há movimentos possíveis. Inicie uma nova partida.";
+  }
+
+  /* ========================= Eventos de teclado, toque e controles ========================= */
+  const keyDirections = {
+    ArrowUp:"up", ArrowDown:"down", ArrowLeft:"left", ArrowRight:"right",
+    w:"up", W:"up", s:"down", S:"down", a:"left", A:"left", d:"right", D:"right"
+  };
+  document.addEventListener("keydown", (event) => {
+    const target = event.target;
+    const isEditable = target.matches("input, textarea, select, button, [contenteditable='true']") ||
+      target.closest("button, a, select, input, textarea, [role='button']");
+    const direction = keyDirections[event.key];
+    if (!direction || isEditable || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    move(direction);
+  });
+  document.querySelectorAll("[data-direction]").forEach(button => {
+    button.addEventListener("click", () => move(button.dataset.direction));
+  });
+
+  let touchStart = null;
+  boardElement.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse") return;
+    touchStart = { x:event.clientX, y:event.clientY };
+  });
+  boardElement.addEventListener("pointerup", (event) => {
+    if (!touchStart) return;
+    const dx = event.clientX - touchStart.x;
+    const dy = event.clientY - touchStart.y;
+    touchStart = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 28) return;
+    move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+  });
+  boardElement.addEventListener("pointercancel", () => { touchStart = null; });
+
+  $("#new-game").addEventListener("click", () => {
+    if (moves > 0 && !gameOver && !window.confirm("Iniciar um novo jogo e perder a partida atual?")) return;
+    startNewGame();
+  });
+  $("#restart").addEventListener("click", () => {
+    if (moves > 0 && !window.confirm("Reiniciar esta partida? O progresso atual será perdido.")) return;
+    startNewGame();
+  });
+  undoButton.addEventListener("click", undo);
+
+  /* ========================= Temas e preferências ========================= */
+  const themeSelect = $("#theme");
+  const systemTheme = window.matchMedia("(prefers-color-scheme: light)");
+  function applyTheme(choice) {
+    const actual = choice === "system" ? (systemTheme.matches ? "light" : "dark") : choice;
+    document.documentElement.dataset.theme = actual;
+    safeWrite("2048-theme", choice);
+  }
+  const savedTheme = safeRead("2048-theme", "system");
+  themeSelect.value = ["system","light","dark","contrast"].includes(savedTheme) ? savedTheme : "system";
+  applyTheme(themeSelect.value);
+  themeSelect.addEventListener("change", () => applyTheme(themeSelect.value));
+  systemTheme.addEventListener?.("change", () => { if (themeSelect.value === "system") applyTheme("system"); });
+
+  const motionToggle = $("#motion");
+  const savedMotion = safeRead("2048-reduce-motion", window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  motionToggle.checked = Boolean(savedMotion);
+  function applyMotion() { document.documentElement.style.setProperty("--motion-duration", motionToggle.checked ? "0ms" : "140ms"); }
+  motionToggle.addEventListener("change", () => { safeWrite("2048-reduce-motion", motionToggle.checked); applyMotion(); });
+  applyMotion();
+
+  /* ========================= Som opcional, iniciado após interação ========================= */
+  function playTone(frequency) {
+    if (!soundEnabled) return;
+    try {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) return;
+      audioContext ||= new Audio();
+      if (audioContext.state === "suspended") audioContext.resume();
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.045, audioContext.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.12);
+      oscillator.connect(gain); gain.connect(audioContext.destination);
+      oscillator.start(); oscillator.stop(audioContext.currentTime + 0.12);
+    } catch (_) { /* áudio não suportado */ }
+  }
+  $("#sound-toggle").addEventListener("click", (event) => {
+    soundEnabled = !soundEnabled;
+    event.currentTarget.textContent = `Som: ${soundEnabled ? "ligado" : "desligado"}`;
+    event.currentTarget.setAttribute("aria-pressed", String(soundEnabled));
+    if (soundEnabled) playTone(440);
+  });
+
+  /* ========================= Cronômetro opcional ========================= */
+  function formatTime(seconds) {
+    const min = Math.floor(seconds / 60).toString().padStart(2,"0");
+    const sec = (seconds % 60).toString().padStart(2,"0");
+    return `${min}:${sec}`;
+  }
+  function updateTimerDisplay() { timerElement.textContent = `Tempo: ${formatTime(elapsed)}`; }
+  function stopTimer() {
+    if (timerInterval) window.clearInterval(timerInterval);
+    timerInterval = null; timerStartedAt = null;
+  }
+  function startTimer() {
+    if (!timerEnabled || timerInterval || gameOver) return;
+    timerStartedAt = Date.now();
+    timerInterval = window.setInterval(() => {
+      elapsed += 1; updateTimerDisplay();
+      if (gameOver) stopTimer();
+    }, 1000);
+  }
+  $("#timer-toggle").addEventListener("change", (event) => {
+    timerEnabled = event.target.checked;
+    if (timerEnabled) startTimer(); else stopTimer();
+    $("#timer-pause").disabled = !timerEnabled;
+  });
+  $("#timer-pause").addEventListener("click", (event) => {
+    if (!timerEnabled) return;
+    if (timerInterval) {
+      stopTimer(); event.currentTarget.textContent = "Retomar tempo";
+      announce("Cronômetro pausado.");
+    } else {
+      startTimer(); event.currentTarget.textContent = "Pausar tempo";
+      announce("Cronômetro retomado.");
+    }
+  });
+  $("#tutorial-open").addEventListener("click", () => {
+    const tutorial = $("#tutorial");
+    tutorial.open = true;
+    tutorial.scrollIntoView({ behavior: motionToggle.checked ? "auto" : "smooth", block:"nearest" });
+    tutorial.querySelector("summary").focus();
+  });
+
+  bestElement.textContent = String(best);
+  startNewGame();
+})();
+</script>
+</body>
+</html>
