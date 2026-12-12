@@ -1,519 +1,1433 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="oceano">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#111827">
-<title>2048 Acessível | Laboratório de Lógica</title>
-<style>
-/* ========================= CSS: temas, layout e acessibilidade ========================= */
-:root {
-  color-scheme: dark;
-  --page:#0b1220; --surface:#172235; --surface-2:#22324a; --text:#f4f7fb;
-  --muted:#c2ccda; --accent:#67e8f9; --accent-ink:#08232b; --border:#52647c;
-  --cell:#29384d; --empty:#1b293d; --focus:#fbbf24; --good:#86efac;
-  --shadow:0 18px 45px #0005;
-}
-:root[data-theme="light"] {
-  color-scheme:light; --page:#edf2f8; --surface:#fff; --surface-2:#e5edf6;
-  --text:#172235; --muted:#46566d; --accent:#075985; --accent-ink:#fff;
-  --border:#8b9bb0; --cell:#dce6f1; --empty:#e9eff6; --focus:#a16207;
-  --good:#166534; --shadow:0 14px 35px #1e293b18;
-}
-:root[data-theme="contrast"] {
-  color-scheme:dark; --page:#000; --surface:#000; --surface-2:#111;
-  --text:#fff; --muted:#fff; --accent:#ffff00; --accent-ink:#000;
-  --border:#fff; --cell:#222; --empty:#000; --focus:#00ffff; --good:#00ff7f;
-  --shadow:none;
-}
-* { box-sizing:border-box; }
-html { min-width:280px; }
-body {
-  margin:0; min-height:100vh; background:var(--page); color:var(--text);
-  font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
-}
-button,select { font:inherit; }
-button,select {
-  color:var(--text); background:var(--surface-2); border:1px solid var(--border);
-  border-radius:12px; padding:.7rem .95rem; min-height:44px;
-}
-button { cursor:pointer; font-weight:650; }
-button:hover { border-color:var(--accent); }
-button:disabled { opacity:.45; cursor:not-allowed; }
-:focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
-a { color:var(--accent); }
-.skip-link { position:absolute; left:-9999px; top:8px; z-index:10; padding:.7rem; background:var(--surface); }
-.skip-link:focus { left:8px; }
-header,main,footer { width:min(100% - 2rem, 920px); margin-inline:auto; }
-header { padding:2rem 0 1rem; }
-.brand { display:flex; gap:.8rem; align-items:center; }
-.logo {
-  display:grid; place-items:center; width:48px; height:48px; border-radius:14px;
-  background:var(--accent); color:var(--accent-ink); font-weight:900; font-size:1.15rem;
-}
-h1 { font-size:clamp(1.65rem,4vw,2.4rem); line-height:1.1; margin:0; }
-.subtitle { color:var(--muted); margin:.35rem 0 0; }
-main { padding-bottom:2rem; }
-.panel {
-  background:var(--surface); border:1px solid var(--border); border-radius:20px;
-  padding:clamp(1rem,3vw,1.5rem); box-shadow:var(--shadow); margin:1rem 0;
-}
-.topbar { display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:1rem; }
-.scores { display:flex; gap:.65rem; flex-wrap:wrap; }
-.score-card {
-  min-width:105px; padding:.55rem .9rem; border-radius:12px;
-  background:var(--surface-2); border:1px solid var(--border); text-align:center;
-}
-.score-card span { display:block; color:var(--muted); font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; }
-.score-card strong { font-size:1.35rem; font-variant-numeric:tabular-nums; }
-.actions,.settings,.direction-pad { display:flex; flex-wrap:wrap; gap:.55rem; align-items:center; }
-.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
-.board-wrap { width:min(100%, 510px); margin:1.2rem auto; }
-.board {
-  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(5px,1.7vw,10px);
-  width:100%; aspect-ratio:1; padding:clamp(7px,2vw,12px);
-  background:var(--surface-2); border:2px solid var(--border); border-radius:18px;
-  touch-action:none; user-select:none;
-}
-.cell {
-  display:grid; place-items:center; min-width:0; min-height:0; border-radius:10px;
-  background:var(--empty); color:var(--text); font-weight:850;
-  font-size:clamp(1rem,5vw,2rem); font-variant-numeric:tabular-nums;
-  border:1px solid color-mix(in srgb,var(--border) 65%,transparent);
-}
-.cell.filled { background:var(--tile,var(--cell)); color:var(--tile-text,var(--text)); border:2px solid var(--border); }
-.cell[data-value="2"] { --tile:#dbeafe; --tile-text:#172554; }
-.cell[data-value="4"] { --tile:#bfdbfe; --tile-text:#172554; }
-.cell[data-value="8"] { --tile:#a5f3fc; --tile-text:#083344; }
-.cell[data-value="16"] { --tile:#67e8f9; --tile-text:#083344; }
-.cell[data-value="32"] { --tile:#5eead4; --tile-text:#042f2e; }
-.cell[data-value="64"] { --tile:#86efac; --tile-text:#052e16; }
-.cell[data-value="128"] { --tile:#fde68a; --tile-text:#451a03; }
-.cell[data-value="256"] { --tile:#fdba74; --tile-text:#431407; }
-.cell[data-value="512"] { --tile:#fca5a5; --tile-text:#450a0a; }
-.cell[data-value="1024"] { --tile:#c4b5fd; --tile-text:#2e1065; }
-.cell[data-value="2048"] { --tile:#f0abfc; --tile-text:#4a044e; }
-.cell.high { font-size:clamp(.78rem,3.5vw,1.45rem); }
-:root[data-theme="contrast"] .cell.filled { --tile:#000; --tile-text:#fff; }
-.status-line { text-align:center; color:var(--muted); min-height:1.6em; margin:.5rem 0; }
-.direction-area { display:grid; justify-items:center; gap:.4rem; }
-.direction-pad { display:grid; grid-template-columns:repeat(3,52px); gap:6px; }
-.direction-pad button { width:52px; height:48px; padding:0; font-size:1.2rem; }
-.direction-pad .empty { visibility:hidden; }
-.below-board { display:grid; grid-template-columns:1fr 1fr; gap:1rem; align-items:start; }
-.settings label { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
-select { max-width:100%; }
-details { border-top:1px solid var(--border); padding-top:.8rem; margin-top:.8rem; }
-summary { cursor:pointer; font-weight:750; }
-.help-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
-.help-grid section { background:var(--surface-2); border-radius:12px; padding:1rem; }
-.help-grid h3 { margin:.1rem 0 .4rem; font-size:1rem; }
-.help-grid p,.help-grid li { color:var(--muted); }
-kbd { display:inline-block; padding:.08rem .4rem; border:1px solid var(--border); border-radius:5px; background:var(--surface-2); font: .9em ui-monospace,monospace; }
-footer { color:var(--muted); text-align:center; padding:1rem 0 2rem; font-size:.9rem; }
-.visually-hidden {
-  position:absolute!important; width:1px!important; height:1px!important; padding:0!important;
-  margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important;
-  white-space:nowrap!important; border:0!important;
-}
-@media (max-width:620px) {
-  header,main,footer { width:min(100% - 1rem, 920px); }
-  .below-board,.help-grid { grid-template-columns:1fr; }
-  .topbar { align-items:stretch; }
-  .scores { justify-content:space-between; }
-  .score-card { flex:1; }
-  .actions button { flex:1 1 auto; }
-}
-@media (prefers-reduced-motion:reduce) {
-  *,*::before,*::after { scroll-behavior:auto!important; animation:none!important; transition:none!important; }
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Batalha Naval — Projeto Didático Web</title>
+  <style>
+    /* ==========================================================================
+       1. VARIÁVEIS CSS (CUSTOM PROPERTIES) E TEMAS
+       ========================================================================== */
+    :root {
+      /* Tema Padrão: Oceano Clássico */
+      --bg-body: #0b192c;
+      --bg-surface: #13294b;
+      --bg-surface-alt: #1e3e62;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --accent-primary: #38bdf8;
+      --accent-hover: #0284c7;
+      --border-color: #335c81;
+      
+      /* Cores de estado do tabuleiro */
+      --cell-water: #0f3460;
+      --cell-water-hover: #1a4b84;
+      --cell-ship: #64748b;
+      --cell-miss: #1e293b;
+      --cell-hit: #dc2626;
+      --cell-sunk: #7f1d1d;
+      --cell-preview-valid: rgba(56, 189, 248, 0.45);
+      --cell-preview-invalid: rgba(239, 68, 68, 0.55);
+      --focus-ring: #facc15;
+
+      /* Tipografia e Espaçamento */
+      --font-main: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'Fira Code', 'Courier New', monospace;
+      --radius-md: 8px;
+      --radius-sm: 4px;
+    }
+
+    /* Tema 2: Radar Noturno / Cyberpunk */
+    [data-theme="radar"] {
+      --bg-body: #030712;
+      --bg-surface: #09151e;
+      --bg-surface-alt: #0f2936;
+      --text-primary: #ecfdf5;
+      --text-secondary: #6ee7b7;
+      --accent-primary: #10b981;
+      --accent-hover: #059669;
+      --border-color: #065f46;
+
+      --cell-water: #041c24;
+      --cell-water-hover: #083344;
+      --cell-ship: #0d9488;
+      --cell-miss: #0f172a;
+      --cell-hit: #f43f5e;
+      --cell-sunk: #881337;
+      --cell-preview-valid: rgba(16, 185, 129, 0.45);
+      --cell-preview-invalid: rgba(244, 63, 94, 0.55);
+      --focus-ring: #22d3ee;
+    }
+
+    /* Tema 3: Alto Contraste (Acessibilidade para Baixa Visão) */
+    [data-theme="contraste"] {
+      --bg-body: #000000;
+      --bg-surface: #121212;
+      --bg-surface-alt: #1f1f1f;
+      --text-primary: #ffffff;
+      --text-secondary: #ffff00;
+      --accent-primary: #ffff00;
+      --accent-hover: #e6e600;
+      --border-color: #ffffff;
+
+      --cell-water: #000000;
+      --cell-water-hover: #262626;
+      --cell-ship: #00ffff;
+      --cell-miss: #333333;
+      --cell-hit: #ff00ff;
+      --cell-sunk: #ff0000;
+      --cell-preview-valid: rgba(255, 255, 0, 0.5);
+      --cell-preview-invalid: rgba(255, 0, 0, 0.7);
+      --focus-ring: #00ff00;
+    }
+
+    /* ==========================================================================
+       2. RESET E LAYOUT BASE (MOBILE-FIRST)
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background-color: var(--bg-body);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Cabeçalho */
+    .app-header {
+      background-color: var(--bg-surface);
+      border-bottom: 2px solid var(--border-color);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      align-items: center;
+      text-align: center;
+    }
+
+    .header-title h1 {
+      font-size: clamp(1.4rem, 4vw, 2rem);
+      letter-spacing: 0.5px;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .global-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.9rem;
+    }
+
+    select {
+      background-color: var(--bg-surface-alt);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      padding: 0.4rem 0.6rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    /* Botões */
+    .btn {
+      padding: 0.5rem 0.9rem;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.2s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background-color: var(--accent-primary);
+      color: #000000;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-surface-alt);
+      color: var(--text-primary);
+      border-color: var(--border-color);
+    }
+
+    .btn-secondary:hover {
+      filter: brightness(1.15);
+    }
+
+    .btn-danger {
+      background-color: #991b1b;
+      color: #ffffff;
+      border-color: #ef4444;
+    }
+
+    .btn-danger:hover {
+      background-color: #b91c1c;
+    }
+
+    /* Foco visível de alta acessibilidade para navegação por teclado */
+    :focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+      z-index: 10;
+    }
+
+    /* Container Principal */
+    .game-container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 1rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    /* Painel de Status */
+    .status-panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      align-items: center;
+      text-align: center;
+    }
+
+    .status-banner {
+      font-size: clamp(0.95rem, 2.5vw, 1.1rem);
+      padding: 0.5rem 1rem;
+      background-color: var(--bg-surface-alt);
+      border-left: 4px solid var(--accent-primary);
+      border-radius: var(--radius-sm);
+      width: 100%;
+    }
+
+    .setup-controls, .gameover-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+
+    /* Placar */
+    .scoreboard {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .score-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 1rem;
+      font-size: 0.9rem;
+    }
+
+    .score-card h2 {
+      font-size: 1rem;
+      color: var(--accent-primary);
+      margin-bottom: 0.25rem;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.2rem;
+    }
+
+    /* ==========================================================================
+       3. TABULEIROS RESPONSIVOS (CSS GRID FLUIDO SEM SCROLL HORIZONTAL)
+       ========================================================================== */
+    .boards-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      align-items: center;
+    }
+
+    .board-section {
+      width: 100%;
+      max-width: 440px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 0.75rem;
+    }
+
+    .board-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.6rem;
+      gap: 0.5rem;
+    }
+
+    .board-header h2 {
+      font-size: 1rem;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      background-color: var(--bg-surface-alt);
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+    }
+
+    /* Grid 11x11 (1 cabeçalho de coordenada + 10 células jogáveis) */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      gap: 2px;
+      background-color: var(--border-color);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      width: 100%;
+      user-select: none;
+    }
+
+    .board-disabled {
+      opacity: 0.65;
+      pointer-events: none;
+    }
+
+    /* Cabeçalhos de Coordenadas (A-J e 1-10) */
+    .coord-label {
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--bg-surface-alt);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-weight: bold;
+      font-size: clamp(0.65rem, 2.5vw, 0.85rem);
+    }
+
+    /* Células Jogáveis */
+    .cell {
+      aspect-ratio: 1 / 1;
+      background-color: var(--cell-water);
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(0.75rem, 3.2vw, 1.15rem);
+      cursor: pointer;
+      position: relative;
+      transition: background-color 0.15s ease;
+    }
+
+    .cell:hover:not(:disabled) {
+      background-color: var(--cell-water-hover);
+    }
+
+    /* Estados Visuais das Células */
+    .cell-ship {
+      background-color: var(--cell-ship);
+    }
+
+    .cell-miss {
+      background-color: var(--cell-miss);
+      animation: ripple 0.4s ease-out;
+    }
+
+    .cell-hit {
+      background-color: var(--cell-hit);
+      animation: impact-pop 0.35s ease-out;
+    }
+
+    .cell-sunk {
+      background-color: var(--cell-sunk);
+      animation: sunk-pulse 0.8s ease-in-out;
+    }
+
+    /* Pré-visualização de posicionamento */
+    .cell-preview-valid {
+      background-color: var(--cell-preview-valid) !important;
+    }
+
+    .cell-preview-invalid {
+      background-color: var(--cell-preview-invalid) !important;
+      cursor: not-allowed;
+    }
+
+    /* ==========================================================================
+       4. PAINEL INFERIOR (LEGENDA E DIÁRIO DE BORDO)
+       ========================================================================== */
+    .bottom-panel {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+
+    .legend-box, .log-box {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 0.85rem;
+    }
+
+    .legend-box h3, .log-box h3 {
+      font-size: 0.95rem;
+      margin-bottom: 0.5rem;
+      color: var(--accent-primary);
+    }
+
+    .legend-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+      font-size: 0.85rem;
+    }
+
+    .legend-list li {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .legend-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+    }
+
+    .battle-log {
+      list-style: none;
+      max-height: 130px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .battle-log li {
+      padding-bottom: 0.25rem;
+      border-bottom: 1px dashed var(--border-color);
+    }
+
+    .app-footer {
+      text-align: center;
+      padding: 1rem;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      background-color: var(--bg-surface);
+      border-top: 1px solid var(--border-color);
+    }
+
+    /* ==========================================================================
+       5. MICRO-ANIMAÇÕES (@KEYFRAMES)
+       ========================================================================== */
+    @keyframes shake-board {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-5px, 3px); }
+      40% { transform: translate(5px, -3px); }
+      60% { transform: translate(-4px, -2px); }
+      80% { transform: translate(4px, 2px); }
+    }
+
+    .board-shake {
+      animation: shake-board 0.35s ease-in-out;
+    }
+
+    @keyframes ripple {
+      0% { transform: scale(0.6); opacity: 0.5; }
+      70% { transform: scale(1.15); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes impact-pop {
+      0% { transform: scale(0.5); }
+      60% { transform: scale(1.25); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes sunk-pulse {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.6); }
+    }
+
+    /* ==========================================================================
+       6. MEDIA QUERIES (TABLETS E DESKTOPS)
+       ========================================================================== */
+    @media (min-width: 768px) {
+      .app-header {
+        flex-direction: row;
+        justify-content: space-between;
+        text-align: left;
+        padding: 1rem 2rem;
+      }
+
+      .boards-wrapper {
+        flex-direction: row;
+        justify-content: center;
+        align-items: flex-start;
+        gap: 2rem;
+      }
+
+      .bottom-panel {
+        grid-template-columns: 1fr 2fr;
+      }
+    }
+  </style>
 </head>
 <body>
-<a class="skip-link" href="#game">Pular para o jogo</a>
-<header>
-  <div class="brand">
-    <div class="logo" aria-hidden="true">2048</div>
-    <div><h1>2048 Acessível</h1><p class="subtitle">Combine números, desenvolva estratégias e explore a lógica por trás do jogo.</p></div>
-  </div>
-</header>
 
-<main id="game">
-  <section class="panel" aria-labelledby="game-title">
-    <div class="topbar">
-      <div><h2 id="game-title">Seu tabuleiro</h2><p class="subtitle">Una peças iguais até alcançar 2048.</p></div>
-      <div class="scores" aria-label="Placar">
-        <div class="score-card"><span>Pontuação</span><strong id="score">0</strong></div>
-        <div class="score-card"><span>Recorde</span><strong id="best">0</strong></div>
-        <div class="score-card"><span>Movimentos</span><strong id="moves">0</strong></div>
+  <!-- Cabeçalho semântico com controles globais de acessibilidade e preferências -->
+  <header class="app-header">
+    <div class="header-title">
+      <h1>⚓ Batalha Naval</h1>
+      <p class="subtitle">Edição Didática • HTML5, CSS3 &amp; Vanilla JS</p>
+    </div>
+
+    <div class="global-controls" role="toolbar" aria-label="Configurações do jogo">
+      <div class="control-group">
+        <label for="theme-select">Tema Visual:</label>
+        <select id="theme-select" aria-label="Selecionar tema de cores">
+          <option value="oceano">Oceano Clássico</option>
+          <option value="radar">Radar Noturno (Cyberpunk)</option>
+          <option value="contraste">Alto Contraste (Acessível)</option>
+        </select>
       </div>
-    </div>
 
-    <div class="actions" aria-label="Ações da partida">
-      <button class="primary" id="new-game">Novo jogo</button>
-      <button id="restart">Reiniciar</button>
-      <button id="undo" disabled>Desfazer</button>
-      <button id="sound-toggle" aria-pressed="false">Som: desligado</button>
+      <button type="button" id="btn-audio" class="btn btn-secondary" aria-pressed="true">
+        🔊 Som: Ligado
+      </button>
     </div>
+  </header>
 
-    <div class="board-wrap">
-      <div id="board" class="board" role="grid" aria-label="Tabuleiro 2048 com quatro linhas e quatro colunas"></div>
-      <p id="status" class="status-line" aria-live="polite">Partida pronta. Use as setas, WASD ou os controles direcionais.</p>
-      <div class="direction-area">
-        <span id="direction-label">Controles direcionais</span>
-        <div class="direction-pad" role="group" aria-labelledby="direction-label">
-          <span class="empty" aria-hidden="true"></span><button data-direction="up" aria-label="Mover para cima" title="Cima">↑</button><span class="empty" aria-hidden="true"></span>
-          <button data-direction="left" aria-label="Mover para esquerda" title="Esquerda">←</button><button data-direction="down" aria-label="Mover para baixo" title="Baixo">↓</button><button data-direction="right" aria-label="Mover para direita" title="Direita">→</button>
+  <main class="game-container">
+    
+    <!-- Painel de Status com aria-live para anunciar eventos em leitores de tela -->
+    <section class="status-panel" aria-label="Status atual da partida">
+      <div id="status-banner" class="status-banner" role="status" aria-live="polite">
+        Fase de Preparação: Posicione seu <strong>Porta-aviões (5 células)</strong> no seu tabuleiro.
+      </div>
+
+      <!-- Barra de ferramentas da Fase de Posicionamento -->
+      <div id="setup-controls" class="setup-controls">
+        <button type="button" id="btn-orientation" class="btn btn-primary">
+          🔄 Orientação: Horizontal
+        </button>
+        <button type="button" id="btn-random" class="btn btn-secondary">
+          🎲 Posicionamento Aleatório
+        </button>
+        <button type="button" id="btn-reset" class="btn btn-danger">
+          🗑️ Limpar Tabuleiro
+        </button>
+      </div>
+
+      <!-- Botão de Reinício (aparece apenas ao fim da partida) -->
+      <div id="gameover-controls" class="gameover-controls hidden">
+        <button type="button" id="btn-new-game" class="btn btn-primary">
+          🔁 Jogar Novamente
+        </button>
+      </div>
+    </section>
+
+    <!-- Placar Dinâmico -->
+    <section class="scoreboard" aria-label="Placar e estatísticas">
+      <article class="score-card">
+        <h2>Sua Frota</h2>
+        <p>Navios ativos: <strong id="player-ships-left">5</strong>/5</p>
+        <p>Tiros disparados: <strong id="player-shots">0</strong></p>
+        <p>Precisão: <strong id="player-accuracy">0%</strong></p>
+      </article>
+
+      <article class="score-card">
+        <h2>Frota Inimiga (IA)</h2>
+        <p>Navios ativos: <strong id="ai-ships-left">5</strong>/5</p>
+        <p>Tiros disparados: <strong id="ai-shots">0</strong></p>
+        <p>Precisão: <strong id="ai-accuracy">0%</strong></p>
+      </article>
+    </section>
+
+    <!-- Área Principal dos Tabuleiros (Layout Responsivo) -->
+    <section class="boards-wrapper" aria-label="Área de batalha">
+      
+      <!-- Tabuleiro do Jogador -->
+      <div class="board-section">
+        <div class="board-header">
+          <h2 id="player-board-title">Seu Oceano (Defesa)</h2>
+          <span class="badge" id="player-board-badge">Clique para posicionar</span>
+        </div>
+        <!-- O atributo role="grid" permite navegação estruturada via teclado -->
+        <div 
+          id="player-board" 
+          class="board" 
+          role="grid" 
+          aria-labelledby="player-board-title"
+          data-owner="player">
         </div>
       </div>
-    </div>
 
-    <div class="below-board">
-      <div>
-        <h3>Preferências</h3>
-        <div class="settings">
-          <label for="theme">Tema
-            <select id="theme">
-              <option value="system">Seguir sistema</option>
-              <option value="light">Claro</option>
-              <option value="dark">Escuro</option>
-              <option value="contrast">Alto contraste</option>
-            </select>
-          </label>
-          <label><input type="checkbox" id="motion"> Reduzir animações</label>
-          <label><input type="checkbox" id="timer-toggle"> Cronômetro</label>
-          <button id="timer-pause" disabled>Pausar tempo</button>
+      <!-- Tabuleiro do Computador -->
+      <div class="board-section">
+        <div class="board-header">
+          <h2 id="ai-board-title">Radar Inimigo (Ataque)</h2>
+          <span class="badge" id="ai-board-badge">Aguardando frota</span>
         </div>
-        <p id="timer" class="subtitle" aria-live="off">Tempo: 00:00</p>
+        <div 
+          id="ai-board" 
+          class="board board-disabled" 
+          role="grid" 
+          aria-labelledby="ai-board-title"
+          data-owner="ai">
+        </div>
       </div>
-      <div>
-        <h3>Como jogar</h3>
-        <p class="subtitle">Deslize as peças em uma direção. Quando dois números iguais se encontram, eles se fundem e somam seus valores.</p>
-      </div>
-    </div>
-  </section>
 
-  <section class="panel" aria-labelledby="access-title">
-    <h2 id="access-title">Acessibilidade e instruções</h2>
-    <div class="help-grid">
-      <section><h3>Teclado</h3><p>Use <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> ou <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>. As teclas não são capturadas quando você está em um campo de formulário ou controle interativo.</p></section>
-      <section><h3>Toque e botões</h3><p>Em celulares, deslize sobre o tabuleiro. Também é possível usar os quatro botões direcionais, com áreas de toque ampliadas.</p></section>
-      <section><h3>Leitores de tela</h3><p>As peças possuem seus valores em texto. O estado da partida e os resultados importantes são anunciados sem descrever repetidamente todo o tabuleiro.</p></section>
-      <section><h3>Visibilidade</h3><p>Escolha tema claro, escuro ou alto contraste. O foco do teclado é destacado. Amplie a página pelo navegador; o layout se adapta a telas menores.</p></section>
-    </div>
-    <details id="tutorial">
-      <summary>Tutorial rápido</summary>
-      <ol>
-        <li>Comece com duas peças no tabuleiro.</li>
-        <li>Escolha uma direção para deslocar todas as peças.</li>
-        <li>Peças com o mesmo valor se fundem uma única vez por movimento.</li>
-        <li>Planeje os espaços livres e tente formar a peça 2048.</li>
-      </ol>
-    </details>
-    <button id="tutorial-open" type="button">Abrir tutorial</button>
-  </section>
-</main>
+    </section>
 
-<footer>Projeto educacional para estudo de lógica de programação, desenvolvimento web e acessibilidade digital.</footer>
+    <!-- Legenda Visual (Ícones + Cores para acessibilidade daltônica) e Diário de Bordo -->
+    <section class="bottom-panel">
+      <aside class="legend-box" aria-label="Legenda de símbolos do tabuleiro">
+        <h3>Legenda Tática</h3>
+        <ul class="legend-list">
+          <li><span class="legend-icon cell-ship">🚢</span> Navio Aliado</li>
+          <li><span class="legend-icon cell-miss">💧</span> Tiro na Água (Erro)</li>
+          <li><span class="legend-icon cell-hit">💥</span> Impacto (Acerto)</li>
+          <li><span class="legend-icon cell-sunk">☠️</span> Navio Afundado</li>
+        </ul>
+      </aside>
 
-<div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+      <aside class="log-box" aria-label="Histórico de ações da batalha">
+        <h3>Diário de Bordo</h3>
+        <ul id="battle-log" class="battle-log" aria-live="off">
+          <li>Bem-vindo, Comandante! Posicione sua frota para iniciar.</li>
+        </ul>
+      </aside>
+    </section>
 
-<script>
-/* ========================= JavaScript: estado e regras do jogo ========================= */
-(() => {
-  "use strict";
+  </main>
 
-  const SIZE = 4;
-  const TARGET = 2048;
-  const $ = (selector) => document.querySelector(selector);
-  const boardElement = $("#board");
-  const scoreElement = $("#score");
-  const bestElement = $("#best");
-  const movesElement = $("#moves");
-  const statusElement = $("#status");
-  const announcer = $("#announcer");
-  const undoButton = $("#undo");
-  const timerElement = $("#timer");
+  <footer class="app-footer">
+    <p>Dica de Acessibilidade: Use as <strong>Setas Direcionais</strong> para navegar nas células e <strong>Enter</strong> ou <strong>Espaço</strong> para agir.</p>
+  </footer>
 
-  let board = [];
-  let score = 0;
-  let moves = 0;
-  let best = safeRead("2048-best", 0);
-  let previousState = null;
-  let won = false;
-  let gameOver = false;
-  let keepPlaying = false;
-  let soundEnabled = false;
-  let audioContext = null;
-  let elapsed = 0;
-  let timerStartedAt = null;
-  let timerInterval = null;
-  let timerEnabled = false;
+  <script>
+    /**
+     * ============================================================================
+     * BATALHA NAVAL — LÓGICA DO JOGO (VANILLA JAVASCRIPT)
+     * Arquitetura modular dividida em:
+     *  1. Constantes e Configuração da Frota
+     *  2. Sintetizador de Áudio Procedural (Web Audio API)
+     *  3. Estado Global da Aplicação (State Management)
+     *  4. Manipulação de Matrizes (Tabuleiros e Posicionamento)
+     *  5. Inteligência Artificial (Modo Caça e Alvo)
+     *  6. Renderização do DOM e Acessibilidade (ARIA + Teclado)
+     *  7. Inicialização e Event Listeners
+     * ============================================================================
+     */
 
-  function safeRead(key, fallback) {
-    try {
-      const value = localStorage.getItem(key);
-      return value === null ? fallback : JSON.parse(value);
-    } catch (_) { return fallback; }
-  }
-  function safeWrite(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) { /* armazenamento indisponível */ }
-  }
-  function announce(message) { announcer.textContent = ""; window.setTimeout(() => { announcer.textContent = message; }, 30); }
-  function cloneState() {
-    return { board: board.map(row => [...row]), score, moves, won, gameOver, keepPlaying };
-  }
-  function restoreState(state) {
-    board = state.board.map(row => [...row]);
-    score = state.score; moves = state.moves; won = state.won;
-    gameOver = state.gameOver; keepPlaying = state.keepPlaying;
-    render();
-  }
-  function emptyBoard() { return Array.from({ length: SIZE }, () => Array(SIZE).fill(0)); }
-  function addTile() {
-    const empty = [];
-    board.forEach((row, r) => row.forEach((value, c) => { if (!value) empty.push([r,c]); }));
-    if (!empty.length) return;
-    const [r,c] = empty[Math.floor(Math.random() * empty.length)];
-    board[r][c] = Math.random() < 0.9 ? 2 : 4;
-  }
-  function hasMoves() {
-    for (let r=0; r<SIZE; r++) for (let c=0; c<SIZE; c++) {
-      if (board[r][c] === 0) return true;
-      if (c < SIZE-1 && board[r][c] === board[r][c+1]) return true;
-      if (r < SIZE-1 && board[r][c] === board[r+1][c]) return true;
-    }
-    return false;
-  }
-  function startNewGame() {
-    board = emptyBoard(); score = 0; moves = 0; won = false; gameOver = false;
-    keepPlaying = false; previousState = null; elapsed = 0;
-    addTile(); addTile(); render(); updateTimerDisplay();
-    announce("Novo jogo iniciado.");
-    statusElement.textContent = "Novo jogo! Combine peças iguais.";
-    undoButton.disabled = true;
-    if (timerEnabled) startTimer();
-  }
-  function getLineCoordinates(direction, index) {
-    const coords = [];
-    for (let step=0; step<SIZE; step++) {
-      if (direction === "left") coords.push([index, step]);
-      if (direction === "right") coords.push([index, SIZE-1-step]);
-      if (direction === "up") coords.push([step, index]);
-      if (direction === "down") coords.push([SIZE-1-step, index]);
-    }
-    return coords;
-  }
-  function move(direction) {
-    if (gameOver || (won && !keepPlaying)) return;
-    const before = cloneState();
-    let changed = false;
-    let gained = 0;
+    // 1. CONSTANTES E CONFIGURAÇÃO DA FROTA
+    const BOARD_SIZE = 10;
+    const ROW_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
 
-    for (let i=0; i<SIZE; i++) {
-      const coords = getLineCoordinates(direction, i);
-      const values = coords.map(([r,c]) => board[r][c]).filter(value => value !== 0);
-      const merged = [];
-      for (let j=0; j<values.length; j++) {
-        if (values[j] === values[j+1]) {
-          const sum = values[j] * 2;
-          merged.push(sum); gained += sum; j++;
-        } else merged.push(values[j]);
+    // Frota padrão exigida: 1x5, 1x4, 2x3, 1x2 (Total: 5 navios, 17 células)
+    const FLEET_CONFIG = [
+      { id: 'carrier', name: 'Porta-aviões', size: 5 },
+      { id: 'battleship', name: 'Encouraçado', size: 4 },
+      { id: 'cruiser1', name: 'Cruzador Alfa', size: 3 },
+      { id: 'cruiser2', name: 'Cruzador Bravo', size: 3 },
+      { id: 'submarine', name: 'Submarino', size: 2 }
+    ];
+
+    // Representação numérica dos estados na matriz 10x10
+    const CELL_STATE = {
+      WATER: 0,
+      SHIP: 1,
+      MISS: 2,
+      HIT: 3,
+      SUNK: 4
+    };
+
+    // 2. SINTETIZADOR DE ÁUDIO PROCEDURAL (WEB AUDIO API)
+    const SoundFX = {
+      ctx: null,
+      enabled: true,
+
+      // Inicializa o contexto de áudio sob demanda (exigência dos navegadores modernos)
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+
+      // Som de água (Splash): Ruído branco filtrado com decaimento rápido
+      playSplash() {
+        if (!this.enabled) return;
+        this.init();
+        const duration = 0.35;
+        const bufferSize = this.ctx.sampleRate * duration;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(600, this.ctx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(150, this.ctx.currentTime + duration);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start();
+      },
+
+      // Som de Explosão (Acerto): Onda dente-de-serra grave com queda de frequência
+      playExplosion() {
+        if (!this.enabled) return;
+        this.init();
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(140, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(32, this.ctx.currentTime + 0.45);
+
+        gain.gain.setValueAtTime(0.35, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.45);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.45);
+      },
+
+      // Fanfarra de Vitória ou Sirene de Derrota
+      playEndGame(isVictory) {
+        if (!this.enabled) return;
+        this.init();
+        const notes = isVictory ? [261.63, 329.63, 392.00, 523.25] : [300, 250, 200, 140];
+        notes.forEach((freq, index) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const startTime = this.ctx.currentTime + index * 0.16;
+
+          osc.type = isVictory ? 'triangle' : 'sawtooth';
+          osc.frequency.setValueAtTime(freq, startTime);
+
+          gain.gain.setValueAtTime(0.25, startTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.35);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(startTime);
+          osc.stop(startTime + 0.35);
+        });
       }
-      while (merged.length < SIZE) merged.push(0);
-      coords.forEach(([r,c], index) => {
-        if (board[r][c] !== merged[index]) changed = true;
-        board[r][c] = merged[index];
-      });
+    };
+
+    // 3. ESTADO GLOBAL DA APLICAÇÃO
+    const state = {
+      phase: 'SETUP', // 'SETUP' | 'BATTLE' | 'GAMEOVER'
+      turn: 'PLAYER', // 'PLAYER' | 'AI'
+      orientation: 'H', // 'H' (Horizontal) | 'V' (Vertical)
+      currentShipIndex: 0,
+
+      player: {
+        grid: [],
+        ships: [],
+        shots: 0,
+        hits: 0
+      },
+
+      ai: {
+        grid: [],
+        ships: [],
+        shots: 0,
+        hits: 0,
+        targetQueue: [] // Fila de coordenadas adjacentes para o modo "Caça" da IA
+      }
+    };
+
+    // Referências cacheadas do DOM
+    const DOM = {
+      playerBoard: document.getElementById('player-board'),
+      aiBoard: document.getElementById('ai-board'),
+      statusBanner: document.getElementById('status-banner'),
+      setupControls: document.getElementById('setup-controls'),
+      gameoverControls: document.getElementById('gameover-controls'),
+      btnOrientation: document.getElementById('btn-orientation'),
+      btnRandom: document.getElementById('btn-random'),
+      btnReset: document.getElementById('btn-reset'),
+      btnNewGame: document.getElementById('btn-new-game'),
+      btnAudio: document.getElementById('btn-audio'),
+      themeSelect: document.getElementById('theme-select'),
+      battleLog: document.getElementById('battle-log'),
+      playerBadge: document.getElementById('player-board-badge'),
+      aiBadge: document.getElementById('ai-board-badge'),
+      // Placar
+      playerShipsLeft: document.getElementById('player-ships-left'),
+      playerShots: document.getElementById('player-shots'),
+      playerAccuracy: document.getElementById('player-accuracy'),
+      aiShipsLeft: document.getElementById('ai-ships-left'),
+      aiShots: document.getElementById('ai-shots'),
+      aiAccuracy: document.getElementById('ai-accuracy')
+    };
+
+    // 4. MANIPULAÇÃO DE MATRIZES E REGRAS DE NEGÓCIO
+
+    /**
+     * Cria uma matriz bidimensional 10x10 preenchida com zeros (Água).
+     */
+    function createEmptyGrid() {
+      return Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(CELL_STATE.WATER));
     }
 
-    if (!changed) return; // Jogada inválida não altera pontuação nem cria peça.
-    previousState = before;
-    score += gained; moves++;
-    addTile();
-    if (score > best) { best = score; safeWrite("2048-best", best); }
-    if (!won && board.some(row => row.includes(TARGET))) {
-      won = true;
-      if (!keepPlaying) {
-        render();
-        statusElement.textContent = "Parabéns! Você alcançou 2048.";
-        announce("Vitória! Você formou 2048. Escolha continuar jogando ou iniciar uma nova partida.");
-        const continueGame = window.confirm("Você alcançou 2048! Deseja continuar jogando?");
-        if (continueGame) { keepPlaying = true; statusElement.textContent = "Você venceu e escolheu continuar. Boa estratégia!"; }
-        else { gameOver = true; }
+    /**
+     * Formata índices (0, 3) para coordenada legível ("A4").
+     */
+    function formatCoord(row, col) {
+      return `${ROW_LETTERS[row]}${col + 1}`;
+    }
+
+    /**
+     * Verifica se um navio cabe na posição e não sobrepõe outros navios.
+     */
+    function canPlaceShip(grid, row, col, size, orientation) {
+      for (let i = 0; i < size; i++) {
+        const r = orientation === 'H' ? row : row + i;
+        const c = orientation === 'H' ? col + i : col;
+
+        // Verifica limites da matriz 10x10
+        if (r >= BOARD_SIZE || c >= BOARD_SIZE) return false;
+        // Verifica colisão com outro navio
+        if (grid[r][c] !== CELL_STATE.WATER) return false;
+      }
+      return true;
+    }
+
+    /**
+     * Registra o navio na matriz e retorna o objeto do navio com suas coordenadas.
+     */
+    function placeShipOnGrid(grid, shipTemplate, row, col, orientation) {
+      const coordinates = [];
+      for (let i = 0; i < shipTemplate.size; i++) {
+        const r = orientation === 'H' ? row : row + i;
+        const c = orientation === 'H' ? col + i : col;
+        grid[r][c] = CELL_STATE.SHIP;
+        coordinates.push({ r, c, hit: false });
+      }
+
+      return {
+        ...shipTemplate,
+        coordinates,
+        sunk: false
+      };
+    }
+
+    /**
+     * Gera uma frota completa posicionada aleatoriamente em uma matriz limpa.
+     */
+    function generateRandomFleet() {
+      const grid = createEmptyGrid();
+      const ships = [];
+
+      for (const shipTemplate of FLEET_CONFIG) {
+        let placed = false;
+        while (!placed) {
+          const orientation = Math.random() < 0.5 ? 'H' : 'V';
+          const row = Math.floor(Math.random() * BOARD_SIZE);
+          const col = Math.floor(Math.random() * BOARD_SIZE);
+
+          if (canPlaceShip(grid, row, col, shipTemplate.size, orientation)) {
+            const newShip = placeShipOnGrid(grid, shipTemplate, row, col, orientation);
+            ships.push(newShip);
+            placed = true;
+          }
+        }
+      }
+      return { grid, ships };
+    }
+
+    // 5. MECÂNICA DE COMBATE E INTELIGÊNCIA ARTIFICIAL
+
+    /**
+     * Processa um disparo em um tabuleiro alvo (Jogador ou IA).
+     * Retorna um objeto descrevendo o resultado do tiro.
+     */
+    function processShot(targetOwner, row, col) {
+      const targetData = state[targetOwner];
+      const cellValue = targetData.grid[row][col];
+
+      // Impede atirar duas vezes na mesma casa
+      if (cellValue === CELL_STATE.MISS || cellValue === CELL_STATE.HIT || cellValue === CELL_STATE.SUNK) {
+        return { valid: false };
+      }
+
+      // CASO 1: Água (Erro)
+      if (cellValue === CELL_STATE.WATER) {
+        targetData.grid[row][col] = CELL_STATE.MISS;
+        return { valid: true, hit: false, sunkShip: null };
+      }
+
+      // CASO 2: Navio Atingido (Acerto)
+      if (cellValue === CELL_STATE.SHIP) {
+        targetData.grid[row][col] = CELL_STATE.HIT;
+
+        // Localiza qual navio ocupa essa coordenada
+        const hitShip = targetData.ships.find(ship =>
+          ship.coordinates.some(coord => coord.r === row && coord.c === col)
+        );
+
+        const coordObj = hitShip.coordinates.find(c => c.r === row && c.c === col);
+        coordObj.hit = true;
+
+        // Verifica se todas as partes deste navio foram atingidas
+        const isSunk = hitShip.coordinates.every(c => c.hit);
+        if (isSunk) {
+          hitShip.sunk = true;
+          hitShip.coordinates.forEach(c => {
+            targetData.grid[c.r][c.c] = CELL_STATE.SUNK;
+          });
+        }
+
+        return { valid: true, hit: true, sunkShip: isSunk ? hitShip : null };
+      }
+
+      return { valid: false };
+    }
+
+    /**
+     * IA com algoritmo de "Caça e Alvo":
+     * - Se houver alvos adjacentes na fila (após um acerto), prioriza-os.
+     * - Caso contrário, escolhe uma célula aleatória ainda não atacada.
+     */
+    function executeAITurn() {
+      if (state.phase !== 'BATTLE' || state.turn !== 'AI') return;
+
+      let targetRow, targetCol;
+
+      // Modo Alvo: consome coordenadas válidas da fila de prioridade
+      while (state.ai.targetQueue.length > 0) {
+        const nextTarget = state.ai.targetQueue.shift();
+        const cellVal = state.player.grid[nextTarget.r][nextTarget.c];
+        if (cellVal === CELL_STATE.WATER || cellVal === CELL_STATE.SHIP) {
+          targetRow = nextTarget.r;
+          targetCol = nextTarget.c;
+          break;
+        }
+      }
+
+      // Modo Caça: busca aleatória caso a fila esteja vazia
+      if (targetRow === undefined) {
+        let validRandom = false;
+        while (!validRandom) {
+          const r = Math.floor(Math.random() * BOARD_SIZE);
+          const c = Math.floor(Math.random() * BOARD_SIZE);
+          const val = state.player.grid[r][c];
+          if (val === CELL_STATE.WATER || val === CELL_STATE.SHIP) {
+            targetRow = r;
+            targetCol = c;
+            validRandom = true;
+          }
+        }
+      }
+
+      const result = processShot('player', targetRow, targetCol);
+      state.ai.shots++;
+
+      const coordText = formatCoord(targetRow, targetCol);
+
+      if (result.hit) {
+        state.ai.hits++;
+        SoundFX.playExplosion();
+        triggerBoardShake(DOM.playerBoard);
+
+        if (result.sunkShip) {
+          // Limpa a fila de caça ao afundar o navio para voltar a procurar outros
+          state.ai.targetQueue = [];
+          addLog(`🤖 A IA disparou em ${coordText} e AFUNDOU seu ${result.sunkShip.name}!`);
+          announceStatus(`Alerta! A IA afundou seu ${result.sunkShip.name} em ${coordText}.`);
+        } else {
+          // Adiciona os 4 vizinhos ortogonais (Cima, Baixo, Esquerda, Direita) na fila da IA
+          enqueueAdjacentTargets(targetRow, targetCol);
+          addLog(`🤖 A IA disparou em ${coordText} e ACERTOU um navio!`);
+          announceStatus(`A IA acertou seu navio na coordenada ${coordText}. Sua vez.`);
+        }
+      } else {
+        SoundFX.playSplash();
+        addLog(`🤖 A IA disparou em ${coordText} e acertou a água.`);
+        announceStatus(`A IA errou o tiro em ${coordText}. Sua vez de atacar.`);
+      }
+
+      renderAll();
+
+      // Verifica derrota do jogador
+      if (checkVictory('player')) {
+        endGame(false);
+        return;
+      }
+
+      state.turn = 'PLAYER';
+      DOM.aiBadge.textContent = 'Seu turno de atacar';
+      DOM.playerBadge.textContent = 'Aguardando';
+    }
+
+    /**
+     * Enfileira coordenadas adjacentes válidas dentro dos limites 10x10.
+     */
+    function enqueueAdjacentTargets(row, col) {
+      const directions = [
+        { r: row - 1, c: col },
+        { r: row + 1, c: col },
+        { r: row, c: col - 1 },
+        { r: row, c: col + 1 }
+      ];
+
+      // Embaralha levemente as direções para a IA não ser previsível
+      directions.sort(() => Math.random() - 0.5);
+
+      for (const dir of directions) {
+        if (dir.r >= 0 && dir.r < BOARD_SIZE && dir.c >= 0 && dir.c < BOARD_SIZE) {
+          const val = state.player.grid[dir.r][dir.c];
+          if (val === CELL_STATE.WATER || val === CELL_STATE.SHIP) {
+            state.ai.targetQueue.push(dir);
+          }
+        }
       }
     }
-    if (!hasMoves()) {
-      gameOver = true;
-      statusElement.textContent = "Fim de jogo: não há movimentos possíveis.";
-      announce("Fim de jogo. Não há movimentos possíveis.");
-    } else if (!won || keepPlaying) {
-      statusElement.textContent = gained ? `Boa! Você somou ${gained} pontos nesta jogada.` : "Movimento realizado.";
-      if (gained) playTone(620);
+
+    function checkVictory(defenderOwner) {
+      return state[defenderOwner].ships.every(ship => ship.sunk);
     }
-    render();
-    if (gained && score >= 1000 && score - gained < 1000) announce("Marco alcançado: mil pontos. Continue!");
-  }
-  function undo() {
-    if (!previousState) return;
-    const state = previousState;
-    previousState = null;
-    restoreState(state);
-    undoButton.disabled = true;
-    statusElement.textContent = "Última jogada desfeita.";
-    announce("Última jogada desfeita.");
-  }
-  function render() {
-    boardElement.replaceChildren();
-    board.forEach((row, r) => row.forEach((value, c) => {
-      const cell = document.createElement("div");
-      cell.className = "cell" + (value ? " filled" : "") + (value >= 1024 ? " high" : "");
-      cell.setAttribute("role", "gridcell");
-      cell.setAttribute("aria-label", `Linha ${r+1}, coluna ${c+1}: ${value || "vazio"}`);
-      if (value) cell.dataset.value = String(value);
-      cell.textContent = value ? String(value) : "";
-      boardElement.append(cell);
-    }));
-    scoreElement.textContent = String(score);
-    bestElement.textContent = String(best);
-    movesElement.textContent = String(moves);
-    undoButton.disabled = !previousState;
-    $("#timer-pause").disabled = !timerEnabled;
-    if (gameOver) statusElement.textContent = "Fim de jogo: não há movimentos possíveis. Inicie uma nova partida.";
-  }
 
-  /* ========================= Eventos de teclado, toque e controles ========================= */
-  const keyDirections = {
-    ArrowUp:"up", ArrowDown:"down", ArrowLeft:"left", ArrowRight:"right",
-    w:"up", W:"up", s:"down", S:"down", a:"left", A:"left", d:"right", D:"right"
-  };
-  document.addEventListener("keydown", (event) => {
-    const target = event.target;
-    const isEditable = target.matches("input, textarea, select, button, [contenteditable='true']") ||
-      target.closest("button, a, select, input, textarea, [role='button']");
-    const direction = keyDirections[event.key];
-    if (!direction || isEditable || event.altKey || event.ctrlKey || event.metaKey) return;
-    event.preventDefault();
-    move(direction);
-  });
-  document.querySelectorAll("[data-direction]").forEach(button => {
-    button.addEventListener("click", () => move(button.dataset.direction));
-  });
+    // 6. RENDERIZAÇÃO DO DOM E ACESSIBILIDADE (ARIA + TECLADO)
 
-  let touchStart = null;
-  boardElement.addEventListener("pointerdown", (event) => {
-    if (event.pointerType === "mouse") return;
-    touchStart = { x:event.clientX, y:event.clientY };
-  });
-  boardElement.addEventListener("pointerup", (event) => {
-    if (!touchStart) return;
-    const dx = event.clientX - touchStart.x;
-    const dy = event.clientY - touchStart.y;
-    touchStart = null;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 28) return;
-    move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
-  });
-  boardElement.addEventListener("pointercancel", () => { touchStart = null; });
+    /**
+     * Constrói a grade visual 11x11 (cabeçalhos + 100 botões acessíveis) no DOM.
+     */
+    function renderBoard(owner) {
+      const container = owner === 'player' ? DOM.playerBoard : DOM.aiBoard;
+      const grid = state[owner].grid;
+      container.innerHTML = '';
 
-  $("#new-game").addEventListener("click", () => {
-    if (moves > 0 && !gameOver && !window.confirm("Iniciar um novo jogo e perder a partida atual?")) return;
-    startNewGame();
-  });
-  $("#restart").addEventListener("click", () => {
-    if (moves > 0 && !window.confirm("Reiniciar esta partida? O progresso atual será perdido.")) return;
-    startNewGame();
-  });
-  undoButton.addEventListener("click", undo);
+      // Canto superior esquerdo vazio
+      const corner = document.createElement('div');
+      corner.className = 'coord-label';
+      corner.setAttribute('aria-hidden', 'true');
+      container.appendChild(corner);
 
-  /* ========================= Temas e preferências ========================= */
-  const themeSelect = $("#theme");
-  const systemTheme = window.matchMedia("(prefers-color-scheme: light)");
-  function applyTheme(choice) {
-    const actual = choice === "system" ? (systemTheme.matches ? "light" : "dark") : choice;
-    document.documentElement.dataset.theme = actual;
-    safeWrite("2048-theme", choice);
-  }
-  const savedTheme = safeRead("2048-theme", "system");
-  themeSelect.value = ["system","light","dark","contrast"].includes(savedTheme) ? savedTheme : "system";
-  applyTheme(themeSelect.value);
-  themeSelect.addEventListener("change", () => applyTheme(themeSelect.value));
-  systemTheme.addEventListener?.("change", () => { if (themeSelect.value === "system") applyTheme("system"); });
+      // Cabeçalho das Colunas (1 a 10)
+      for (let c = 0; c < BOARD_SIZE; c++) {
+        const colLabel = document.createElement('div');
+        colLabel.className = 'coord-label';
+        colLabel.textContent = c + 1;
+        colLabel.setAttribute('aria-hidden', 'true');
+        container.appendChild(colLabel);
+      }
 
-  const motionToggle = $("#motion");
-  const savedMotion = safeRead("2048-reduce-motion", window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  motionToggle.checked = Boolean(savedMotion);
-  function applyMotion() { document.documentElement.style.setProperty("--motion-duration", motionToggle.checked ? "0ms" : "140ms"); }
-  motionToggle.addEventListener("change", () => { safeWrite("2048-reduce-motion", motionToggle.checked); applyMotion(); });
-  applyMotion();
+      // Linhas A-J e Células Jogáveis
+      for (let r = 0; r < BOARD_SIZE; r++) {
+        const rowLabel = document.createElement('div');
+        rowLabel.className = 'coord-label';
+        rowLabel.textContent = ROW_LETTERS[r];
+        rowLabel.setAttribute('aria-hidden', 'true');
+        container.appendChild(rowLabel);
 
-  /* ========================= Som opcional, iniciado após interação ========================= */
-  function playTone(frequency) {
-    if (!soundEnabled) return;
-    try {
-      const Audio = window.AudioContext || window.webkitAudioContext;
-      if (!Audio) return;
-      audioContext ||= new Audio();
-      if (audioContext.state === "suspended") audioContext.resume();
-      const oscillator = audioContext.createOscillator();
-      const gain = audioContext.createGain();
-      oscillator.frequency.value = frequency;
-      gain.gain.setValueAtTime(0.045, audioContext.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.12);
-      oscillator.connect(gain); gain.connect(audioContext.destination);
-      oscillator.start(); oscillator.stop(audioContext.currentTime + 0.12);
-    } catch (_) { /* áudio não suportado */ }
-  }
-  $("#sound-toggle").addEventListener("click", (event) => {
-    soundEnabled = !soundEnabled;
-    event.currentTarget.textContent = `Som: ${soundEnabled ? "ligado" : "desligado"}`;
-    event.currentTarget.setAttribute("aria-pressed", String(soundEnabled));
-    if (soundEnabled) playTone(440);
-  });
+        for (let c = 0; c < BOARD_SIZE; c++) {
+          const cellBtn = document.createElement('button');
+          cellBtn.type = 'button';
+          cellBtn.className = 'cell';
+          cellBtn.setAttribute('role', 'gridcell');
+          cellBtn.dataset.row = r;
+          cellBtn.dataset.col = c;
+          cellBtn.dataset.owner = owner;
 
-  /* ========================= Cronômetro opcional ========================= */
-  function formatTime(seconds) {
-    const min = Math.floor(seconds / 60).toString().padStart(2,"0");
-    const sec = (seconds % 60).toString().padStart(2,"0");
-    return `${min}:${sec}`;
-  }
-  function updateTimerDisplay() { timerElement.textContent = `Tempo: ${formatTime(elapsed)}`; }
-  function stopTimer() {
-    if (timerInterval) window.clearInterval(timerInterval);
-    timerInterval = null; timerStartedAt = null;
-  }
-  function startTimer() {
-    if (!timerEnabled || timerInterval || gameOver) return;
-    timerStartedAt = Date.now();
-    timerInterval = window.setInterval(() => {
-      elapsed += 1; updateTimerDisplay();
-      if (gameOver) stopTimer();
-    }, 1000);
-  }
-  $("#timer-toggle").addEventListener("change", (event) => {
-    timerEnabled = event.target.checked;
-    if (timerEnabled) startTimer(); else stopTimer();
-    $("#timer-pause").disabled = !timerEnabled;
-  });
-  $("#timer-pause").addEventListener("click", (event) => {
-    if (!timerEnabled) return;
-    if (timerInterval) {
-      stopTimer(); event.currentTarget.textContent = "Retomar tempo";
-      announce("Cronômetro pausado.");
-    } else {
-      startTimer(); event.currentTarget.textContent = "Pausar tempo";
-      announce("Cronômetro retomado.");
+          // Roving tabindex: apenas a célula (0,0) entra no fluxo inicial do Tab;
+          // as demais são navegadas com as setas direcionais.
+          cellBtn.tabIndex = (r === 0 && c === 0) ? 0 : -1;
+
+          const cellValue = grid[r][c];
+          let stateDescription = 'Água desconhecida';
+          let icon = '';
+
+          if (cellValue === CELL_STATE.SHIP) {
+            if (owner === 'player') {
+              cellBtn.classList.add('cell-ship');
+              icon = '🚢';
+              stateDescription = 'Seu navio posicionado';
+            }
+          } else if (cellValue === CELL_STATE.MISS) {
+            cellBtn.classList.add('cell-miss');
+            icon = '💧';
+            stateDescription = 'Água atingida, tiro errado';
+          } else if (cellValue === CELL_STATE.HIT) {
+            cellBtn.classList.add('cell-hit');
+            icon = '💥';
+            stateDescription = 'Navio atingido';
+          } else if (cellValue === CELL_STATE.SUNK) {
+            cellBtn.classList.add('cell-sunk');
+            icon = '☠️';
+            stateDescription = 'Navio afundado';
+          }
+
+          cellBtn.textContent = icon;
+          cellBtn.setAttribute(
+            'aria-label',
+            `Linha ${ROW_LETTERS[r]}, Coluna ${c + 1}, ${stateDescription}`
+          );
+
+          // Eventos de Mouse e Teclado
+          cellBtn.addEventListener('click', () => handleCellAction(owner, r, c));
+          cellBtn.addEventListener('keydown', (e) => handleGridKeydown(e, owner, r, c));
+
+          // Pré-visualização visual durante o posicionamento
+          if (owner === 'player' && state.phase === 'SETUP') {
+            cellBtn.addEventListener('mouseenter', () => previewShipPlacement(r, c, true));
+            cellBtn.addEventListener('mouseleave', () => previewShipPlacement(r, c, false));
+            cellBtn.addEventListener('focus', () => previewShipPlacement(r, c, true));
+            cellBtn.addEventListener('blur', () => previewShipPlacement(r, c, false));
+          }
+
+          container.appendChild(cellBtn);
+        }
+      }
     }
-  });
-  $("#tutorial-open").addEventListener("click", () => {
-    const tutorial = $("#tutorial");
-    tutorial.open = true;
-    tutorial.scrollIntoView({ behavior: motionToggle.checked ? "auto" : "smooth", block:"nearest" });
-    tutorial.querySelector("summary").focus();
-  });
 
-  bestElement.textContent = String(best);
-  startNewGame();
-})();
-</script>
+    /**
+     * Gerencia a navegação por setas direcionais dentro de um tabuleiro (WAI-ARIA Grid Pattern).
+     */
+    function handleGridKeydown(event, owner, row, col) {
+      let newRow = row;
+      let newCol = col;
+
+      switch (event.key) {
+        case 'ArrowUp':
+          newRow = Math.max(0, row - 1);
+          break;
+        case 'ArrowDown':
+          newRow = Math.min(BOARD_SIZE - 1, row + 1);
+          break;
+        case 'ArrowLeft':
+          newCol = Math.max(0, col - 1);
+          break;
+        case 'ArrowRight':
+          newCol = Math.min(BOARD_SIZE - 1, col + 1);
+          break;
+        case 'Enter':
+        case ' ':
+          event.preventDefault();
+          handleCellAction(owner, row, col);
+          return;
+        default:
+          return; // Ignora outras teclas
+      }
+
+      event.preventDefault();
+      const boardEl = owner === 'player' ? DOM.playerBoard : DOM.aiBoard;
+      const currentBtn = boardEl.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+      const nextBtn = boardEl.querySelector(`[data-row="${newRow}"][data-col="${newCol}"]`);
+
+      if (currentBtn && nextBtn) {
+        currentBtn.tabIndex = -1;
+        nextBtn.tabIndex = 0;
+        nextBtn.focus();
+      }
+    }
+
+    /**
+     * Destaca no tabuleiro do jogador onde o navio atual será colocado.
+     */
+    function previewShipPlacement(row, col, isShowing) {
+      if (state.phase !== 'SETUP') return;
+
+      const ship = FLEET_CONFIG[state.currentShipIndex];
+      if (!ship) return;
+
+      const isValid = canPlaceShip(state.player.grid, row, col, ship.size, state.orientation);
+      const className = isValid ? 'cell-preview-valid' : 'cell-preview-invalid';
+
+      for (let i = 0; i < ship.size; i++) {
+        const r = state.orientation === 'H' ? row : row + i;
+        const c = state.orientation === 'H' ? col + i : col;
+        if (r < BOARD_SIZE && c < BOARD_SIZE) {
+          const cellEl = DOM.playerBoard.querySelector(`[data-row="${r}"][data-col="${c}"]`);
+          if (cellEl) {
+            cellEl.classList.toggle(className, isShowing);
+          }
+        }
+      }
+    }
+
+    /**
+     * Centraliza a ação de clique/Enter em qualquer célula dos tabuleiros.
+     */
+    function handleCellAction(owner, row, col) {
+      // FASE 1: Posicionamento manual no tabuleiro do jogador
+      if (state.phase === 'SETUP' && owner === 'player') {
+        const shipTemplate = FLEET_CONFIG[state.currentShipIndex];
+        if (!canPlaceShip(state.player.grid, row, col, shipTemplate.size, state.orientation)) {
+          announceStatus('Posição inválida! O navio ultrapassa a borda ou sobrepõe outro navio.');
+          return;
+        }
+
+        const newShip = placeShipOnGrid(state.player.grid, shipTemplate, row, col, state.orientation);
+        state.player.ships.push(newShip);
+        state.currentShipIndex++;
+
+        addLog(`⚓ Você posicionou o ${shipTemplate.name} em ${formatCoord(row, col)}.`);
+
+        if (state.currentShipIndex < FLEET_CONFIG.length) {
+          const nextShip = FLEET_CONFIG[state.currentShipIndex];
+          announceStatus(`Posicione agora o <strong>${nextShip.name} (${nextShip.size} células)</strong>.`);
+          renderBoard('player');
+        } else {
+          startBattlePhase();
+        }
+        return;
+      }
+
+      // FASE 2: Ataque do jogador no tabuleiro da IA
+      if (state.phase === 'BATTLE' && owner === 'ai' && state.turn === 'PLAYER') {
+        const result = processShot('ai', row, col);
+        if (!result.valid) {
+          announceStatus('Você já atirou nesta coordenada! Escolha outro alvo.');
+          return;
+        }
+
+        state.player.shots++;
+        const coordText = formatCoord(row, col);
+
+        if (result.hit) {
+          state.player.hits++;
+          SoundFX.playExplosion();
+          triggerBoardShake(DOM.aiBoard);
+
+          if (result.sunkShip) {
+            addLog(`🎯 Você disparou em ${coordText} e AFUNDOU o ${result.sunkShip.name} inimigo!`);
+            announceStatus(`Excelente! Você afundou o ${result.sunkShip.name} inimigo em ${coordText}!`);
+          } else {
+            addLog(`🔥 Você disparou em ${coordText} e ACERTOU um navio inimigo!`);
+            announceStatus(`Impacto confirmado em ${coordText}!`);
+          }
+        } else {
+          SoundFX.playSplash();
+          addLog(`🌊 Você disparou em ${coordText} e acertou a água.`);
+          announceStatus(`Tiro na água em ${coordText}.`);
+        }
+
+        renderAll();
+
+        // Verifica vitória do jogador
+        if (checkVictory('ai')) {
+          endGame(true);
+          return;
+        }
+
+        // Passa o turno para a IA com pequeno atraso dramático
+        state.turn = 'AI';
+        DOM.aiBadge.textContent = 'IA pensando...';
+        DOM.playerBadge.textContent = 'Sob ataque';
+        setTimeout(executeAITurn, 650);
+      }
+    }
+
+    function startBattlePhase() {
+      state.phase = 'BATTLE';
+      state.turn = 'PLAYER';
+
+      // Gera frota da IA
+      const aiFleet = generateRandomFleet();
+      state.ai.grid = aiFleet.grid;
+      state.ai.ships = aiFleet.ships;
+
+      DOM.setupControls.classList.add('hidden');
+      DOM.aiBoard.classList.remove('board-disabled');
+      DOM.playerBadge.textContent = 'Frota posicionada';
+      DOM.aiBadge.textContent = 'Seu turno de atacar';
+
+      announceStatus('⚔️ Batalha iniciada! Escolha uma coordenada no Radar Inimigo para disparar.');
+      addLog('🚨 Todos os navios posicionados! Fogo à vontade, Comandante!');
+      renderAll();
+    }
+
+    function endGame(playerWon) {
+      state.phase = 'GAMEOVER';
+      DOM.gameoverControls.classList.remove('hidden');
+      DOM.aiBoard.classList.add('board-disabled');
+      SoundFX.playEndGame(playerWon);
+
+      if (playerWon) {
+        DOM.aiBadge.textContent = 'Frota destruída';
+        announceStatus('🏆 VITÓRIA! Você afundou toda a frota inimiga!');
+        addLog('🏆 VITÓRIA! Todos os navios inimigos foram destruídos.');
+      } else {
+        DOM.playerBadge.textContent = 'Frota destruída';
+        announceStatus('💀 DERROTA! A Inteligência Artificial destruiu todos os seus navios.');
+        addLog('💀 DERROTA! Sua frota foi completamente afundada.');
+      }
+    }
+
+    function updateScoreboard() {
+      const pActive = state.player.ships.filter(s => !s.sunk).length;
+
+      const pAcc = state.player.shots > 0
+        ? Math.round((state.player.hits / state.player.shots) * 100)
+        : 0;
+
+      const aiAcc = state.ai.shots > 0
+        ? Math.round((state.ai.hits / state.ai.shots) * 100)
+        : 0;
+
+      DOM.playerShipsLeft.textContent = state.phase === 'SETUP' ? FLEET_CONFIG.length : pActive;
+      DOM.playerShots.textContent = state.player.shots;
+      DOM.playerAccuracy.textContent = `${pAcc}%`;
+
+      DOM.aiShipsLeft.textContent = FLEET_CONFIG.length - state.ai.ships.filter(s => s.sunk).length;
+      DOM.aiShots.textContent = state.ai.shots;
+      DOM.aiAccuracy.textContent = `${aiAcc}%`;
+    }
+
+    function renderAll() {
+      renderBoard('player');
+      renderBoard('ai');
+      updateScoreboard();
+    }
+
+    function announceStatus(htmlMessage) {
+      DOM.statusBanner.innerHTML = htmlMessage;
+    }
+
+    function addLog(message) {
+      const li = document.createElement('li');
+      const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      li.textContent = `[${time}] ${message}`;
+      DOM.battleLog.prepend(li);
+    }
+
+    function triggerBoardShake(boardElement) {
+      boardElement.classList.remove('board-shake');
+      void boardElement.offsetWidth; // Força reflow do navegador para reiniciar a animação
+      boardElement.classList.add('board-shake');
+    }
+
+    // 7. INICIALIZAÇÃO E EVENT LISTENERS
+
+    function resetGame() {
+      state.phase = 'SETUP';
+      state.turn = 'PLAYER';
+      state.orientation = 'H';
+      state.currentShipIndex = 0;
+
+      state.player = { grid: createEmptyGrid(), ships: [], shots: 0, hits: 0 };
+      state.ai = { grid: createEmptyGrid(), ships: [], shots: 0, hits: 0, targetQueue: [] };
+
+      DOM.btnOrientation.textContent = '🔄 Orientação: Horizontal';
+      DOM.setupControls.classList.remove('hidden');
+      DOM.gameoverControls.classList.add('hidden');
+      DOM.aiBoard.classList.add('board-disabled');
+      DOM.playerBadge.textContent = 'Clique para posicionar';
+      DOM.aiBadge.textContent = 'Aguardando frota';
+      DOM.battleLog.innerHTML = '<li>Novo jogo preparado. Posicione sua frota.</li>';
+
+      const firstShip = FLEET_CONFIG[0];
+      announceStatus(`Fase de Preparação: Posicione seu <strong>${firstShip.name} (${firstShip.size} células)</strong>.`);
+      renderAll();
+    }
+
+    // Alterna orientação Horizontal / Vertical
+    DOM.btnOrientation.addEventListener('click', () => {
+      state.orientation = state.orientation === 'H' ? 'V' : 'H';
+      const label = state.orientation === 'H' ? 'Horizontal' : 'Vertical';
+      DOM.btnOrientation.textContent = `🔄 Orientação: ${label}`;
+      announceStatus(`Orientação alterada para ${label}.`);
+    });
+
+    // Posicionamento Aleatório Rápido
+    DOM.btnRandom.addEventListener('click', () => {
+      const randomFleet = generateRandomFleet();
+      state.player.grid = randomFleet.grid;
+      state.player.ships = randomFleet.ships;
+      state.currentShipIndex = FLEET_CONFIG.length;
+      startBattlePhase();
+    });
+
+    // Reiniciar Tabuleiro / Novo Jogo
+    DOM.btnReset.addEventListener('click', resetGame);
+    DOM.btnNewGame.addEventListener('click', resetGame);
+
+    // Controle de Áudio (Mudo / Som)
+    DOM.btnAudio.addEventListener('click', () => {
+      SoundFX.enabled = !SoundFX.enabled;
+      DOM.btnAudio.setAttribute('aria-pressed', SoundFX.enabled);
+      DOM.btnAudio.textContent = SoundFX.enabled ? '🔊 Som: Ligado' : '🔇 Som: Mudo';
+    });
+
+    // Seletor de Temas com persistência no localStorage
+    DOM.themeSelect.addEventListener('change', (e) => {
+      const chosenTheme = e.target.value;
+      document.documentElement.setAttribute('data-theme', chosenTheme);
+      localStorage.setItem('batalha-naval-theme', chosenTheme);
+    });
+
+    // Carrega tema salvo ao iniciar
+    (function initApp() {
+      const savedTheme = localStorage.getItem('batalha-naval-theme');
+      if (savedTheme) {
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        DOM.themeSelect.value = savedTheme;
+      }
+      resetGame();
+    })();
+  </script>
 </body>
 </html>
